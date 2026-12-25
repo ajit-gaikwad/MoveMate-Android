@@ -18,6 +18,9 @@ import android.text.InputType
 import java.util.Locale
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import android.graphics.Color
+import android.view.Window
+import androidx.core.view.WindowInsetsControllerCompat
 
 class MainActivity : Activity() {
 
@@ -50,6 +53,13 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+// Status bar colour and white icons
+    window.statusBarColor = Color.rgb(91, 63, 180)
+
+    WindowCompat.getInsetsController(
+        window,
+        window.decorView
+    ).isAppearanceLightStatusBars = false
 val root = findViewById<View>(android.R.id.content)
 
 ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
