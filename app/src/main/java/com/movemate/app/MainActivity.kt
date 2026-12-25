@@ -17,8 +17,8 @@ import android.content.res.ColorStateList
 import android.text.InputType
 import java.util.Locale
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
-import android.graphics.Color
 import android.view.Window
 import androidx.core.view.WindowInsetsControllerCompat
 
