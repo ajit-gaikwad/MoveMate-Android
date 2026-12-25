@@ -1,54 +1,49 @@
-
 package com.movemate.app
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.view.Gravity
 import android.view.View
 import android.view.animation.DecelerateInterpolator
-import android.widget.Button
-import android.widget.CheckBox
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.ProgressBar
-import android.widget.TextView
-import android.widget.Toast
+import android.widget.*
 import android.animation.ObjectAnimator
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.Color
 import android.content.res.ColorStateList
-import android.graphics.drawable.GradientDrawable
-import org.json.JSONArray
-import org.json.JSONObject
+import android.text.InputType
 import java.util.Locale
-import java.util.UUID
-
-data class Belonging(
-    val id: String,
-    val name: String,
-    val packed: Boolean
-)
 
 class MainActivity : Activity() {
 
-    private val items = mutableListOf<Belonging>()
+    private lateinit var snapshot: MoveMateSnapshot
 
     private lateinit var input: EditText
     private lateinit var container: LinearLayout
     private lateinit var progressText: TextView
     private lateinit var progressBar: ProgressBar
     private lateinit var heading: TextView
+    private lateinit var roommateSpinner: Spinner
+    private lateinit var roommateProgress: TextView
 
     private var filter = "all"
-
-    private val prefs by lazy {
-        getSharedPreferences("movemate_store", MODE_PRIVATE)
-    }
+    private var section = "personal"
+    private var spinnerReady = false
 
     private val voiceRequest = 4107
+
+    private val selectedRoommateId: String
+        get() = snapshot.selectedRoommateId
+
+    private val visibleOwnerId: String
+        get() = if (section == "shared") {
+            MoveMateStore.SHARED_OWNER
+        } else {
+            selectedRoommateId
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,38 +54,66 @@ class MainActivity : Activity() {
         progressText = findViewById(R.id.progressText)
         progressBar = findViewById(R.id.progressBar)
         heading = findViewById(R.id.listHeading)
+        roommateSpinner = findViewById(R.id.roommateSpinner)
+        roommateProgress = findViewById(R.id.roommateProgress)
 
-        loadItems()
+        snapshot = MoveMateStore.load(this)
 
-        findViewById<Button>(R.id.addButton).setOnClickListener {
-            animateTap(it)
-            addFromInput()
-        }
+        setupRoommateSelector()
 
-        findViewById<Button>(R.id.voiceButton).setOnClickListener {
-            animateTap(it)
-            startVoiceInput()
-        }
+        findViewById<Button>(R.id.addRoommateButton)
+            .setOnClickListener {
+                animateTap(it)
+                showAddRoommateDialog()
+            }
 
-        findViewById<Button>(R.id.allTab).setOnClickListener {
-            filter = "all"
-            render()
-        }
+        findViewById<Button>(R.id.personalTab)
+            .setOnClickListener {
+                section = "personal"
+                filter = "all"
+                render()
+            }
 
-        findViewById<Button>(R.id.pendingTab).setOnClickListener {
-            filter = "pending"
-            render()
-        }
+        findViewById<Button>(R.id.sharedTab)
+            .setOnClickListener {
+                section = "shared"
+                filter = "all"
+                render()
+            }
 
-        findViewById<Button>(R.id.packedTab).setOnClickListener {
-            filter = "packed"
-            render()
-        }
+        findViewById<Button>(R.id.addButton)
+            .setOnClickListener {
+                animateTap(it)
+                addFromInput()
+            }
+
+        findViewById<Button>(R.id.voiceButton)
+            .setOnClickListener {
+                animateTap(it)
+                startVoiceInput()
+            }
+
+        findViewById<Button>(R.id.allTab)
+            .setOnClickListener {
+                filter = "all"
+                render()
+            }
+
+        findViewById<Button>(R.id.pendingTab)
+            .setOnClickListener {
+                filter = "pending"
+                render()
+            }
+
+        findViewById<Button>(R.id.packedTab)
+            .setOnClickListener {
+                filter = "packed"
+                render()
+            }
 
         findViewById<View>(R.id.headerCard).apply {
             alpha = 0f
             translationY = dp(18).toFloat()
-
             animate()
                 .alpha(1f)
                 .translationY(0f)
@@ -100,6 +123,143 @@ class MainActivity : Activity() {
         }
 
         render()
+    }
+
+    private fun setupRoommateSelector() {
+        val names = snapshot.roommates.map { it.name }
+
+        val adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_item,
+            names
+        )
+
+        adapter.setDropDownViewResource(
+            android.R.layout.simple_spinner_dropdown_item
+        )
+
+        roommateSpinner.adapter = adapter
+
+        val position = snapshot.roommates.indexOfFirst {
+            it.id == selectedRoommateId
+        }.coerceAtLeast(0)
+
+        roommateSpinner.setSelection(position, false)
+
+        roommateSpinner.onItemSelectedListener =
+            object : android.widget.AdapterView.OnItemSelectedListener {
+
+                override fun onNothingSelected(
+                    parent: android.widget.AdapterView<*>?
+                ) = Unit
+
+                override fun onItemSelected(
+                    parent: android.widget.AdapterView<*>?,
+                    view: View?,
+                    position: Int,
+                    id: Long
+                ) {
+                    if (!spinnerReady) {
+                        spinnerReady = true
+                        return
+                    }
+
+                    if (position in snapshot.roommates.indices) {
+                        snapshot = snapshot.copy(
+                            selectedRoommateId =
+                                snapshot.roommates[position].id
+                        )
+
+                        save()
+                        section = "personal"
+                        filter = "all"
+                        render()
+                    }
+                }
+            }
+    }
+
+    private fun refreshRoommateSelector() {
+        spinnerReady = false
+
+        val adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_item,
+            snapshot.roommates.map { it.name }
+        )
+
+        adapter.setDropDownViewResource(
+            android.R.layout.simple_spinner_dropdown_item
+        )
+
+        roommateSpinner.adapter = adapter
+
+        val position = snapshot.roommates.indexOfFirst {
+            it.id == selectedRoommateId
+        }.coerceAtLeast(0)
+
+        roommateSpinner.setSelection(position, false)
+    }
+
+    private fun showAddRoommateDialog() {
+        val nameInput = EditText(this).apply {
+            hint = "Enter roommate name"
+            inputType = InputType.TYPE_CLASS_TEXT or
+                InputType.TYPE_TEXT_FLAG_CAP_WORDS
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Add a roommate")
+            .setMessage("Create a personal checklist for this person.")
+            .setView(nameInput)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Add") { _, _ ->
+                val name = nameInput.text.toString().trim()
+
+                if (name.isBlank()) {
+                    Toast.makeText(
+                        this,
+                        "Please enter a name",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else if (snapshot.roommates.any {
+                        it.name.equals(name, true)
+                    }) {
+                    Toast.makeText(
+                        this,
+                        "This roommate already exists",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    val roommate = MoveMateRoommate(
+                        MoveMateStore.newId(),
+                        name
+                    )
+
+                    snapshot.roommates.add(roommate)
+                    snapshot = snapshot.copy(
+                        selectedRoommateId = roommate.id
+                    )
+
+                    save()
+                    refreshRoommateSelector()
+                    section = "personal"
+                    filter = "all"
+                    render()
+
+                    Toast.makeText(
+                        this,
+                        "$name added successfully!",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+            .show()
+    }
+
+    private fun save() {
+        MoveMateStore.save(this, snapshot)
     }
 
     private fun animateTap(view: View) {
@@ -137,22 +297,18 @@ class MainActivity : Activity() {
         val intent = Intent(
             RecognizerIntent.ACTION_RECOGNIZE_SPEECH
         ).apply {
-
             putExtra(
                 RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                 RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
             )
-
             putExtra(
                 RecognizerIntent.EXTRA_PROMPT,
-                "Say an item to add, or say which item is packed"
+                "Say an item to add or say which item is packed"
             )
-
             putExtra(
                 RecognizerIntent.EXTRA_MAX_RESULTS,
                 3
             )
-
             putExtra(
                 RecognizerIntent.EXTRA_LANGUAGE,
                 Locale.getDefault().toLanguageTag()
@@ -162,11 +318,10 @@ class MainActivity : Activity() {
         try {
             @Suppress("DEPRECATION")
             startActivityForResult(intent, voiceRequest)
-
         } catch (_: Exception) {
             Toast.makeText(
                 this,
-                "Voice input unavailable. You can type instead.",
+                "Voice input unavailable. Type instead.",
                 Toast.LENGTH_LONG
             ).show()
         }
@@ -178,16 +333,9 @@ class MainActivity : Activity() {
         resultCode: Int,
         data: Intent?
     ) {
-        super.onActivityResult(
-            requestCode,
-            resultCode,
-            data
-        )
+        super.onActivityResult(requestCode, resultCode, data)
 
-        if (requestCode == voiceRequest &&
-            resultCode == RESULT_OK
-        ) {
-
+        if (requestCode == voiceRequest && resultCode == RESULT_OK) {
             val spoken = data
                 ?.getStringArrayListExtra(
                     RecognizerIntent.EXTRA_RESULTS
@@ -202,16 +350,15 @@ class MainActivity : Activity() {
     }
 
     private fun processPhrase(raw: String) {
-
         val phrase = raw.trim().trimEnd('.', '!', '?')
         val lower = phrase.lowercase(Locale.ROOT)
 
         val prefixes = listOf(
+            "i have packed ",
+            "i packed ",
             "mark ",
             "packed ",
             "pack ",
-            "i packed ",
-            "i have packed ",
             "collected "
         )
 
@@ -231,42 +378,27 @@ class MainActivity : Activity() {
         }
 
         if (prefix != null || suffix != null) {
-
-            var target = if (prefix != null) {
-                phrase.substring(prefix.length)
+            val target = if (prefix != null) {
+                phrase.substring(prefix.length).trim()
             } else {
-                phrase.dropLast(suffix!!.length)
+                phrase.dropLast(suffix!!.length).trim()
             }
 
-            target = target
-                .replace(
-                    Regex("(?i)\\s+as\\s+packed$"),
-                    ""
-                )
-                .replace(
-                    Regex("(?i)\\s+as\\s+done$"),
-                    ""
-                )
-                .trim()
-                .replace(
-                    Regex("(?i)^(.+?)\\s+packed$"),
-                    "$1"
-                )
-                .trim()
-
-            val matched = items.filter {
-                it.name.equals(target, true) ||
-                    it.name.contains(target, true) ||
-                    target.contains(it.name, true)
+            val matched = snapshot.items.filter {
+                it.ownerId == visibleOwnerId &&
+                    (
+                        it.name.equals(target, true) ||
+                        it.name.contains(target, true) ||
+                        target.contains(it.name, true)
+                    )
             }
 
             if (matched.isNotEmpty()) {
-
-                matched.forEach {
-                    updateItem(it.id, true, false)
+                matched.forEach { item ->
+                    updateItem(item.id, true, false)
                 }
 
-                saveItems()
+                save()
                 render()
 
                 Toast.makeText(
@@ -276,42 +408,35 @@ class MainActivity : Activity() {
                 ).show()
 
                 celebrateIfComplete()
-
             } else {
-
                 Toast.makeText(
                     this,
-                    "Couldn't find $target. Add it first.",
+                    "Couldn't find $target in this list. Add it first.",
                     Toast.LENGTH_LONG
                 ).show()
             }
 
         } else {
-
             val addText = phrase
                 .replace(Regex("(?i)^add\\s+"), "")
                 .trim()
 
             val names = addText.split(
                 Regex("\\s*,\\s*|\\s+and\\s+|\\s*&\\s*")
-            )
-                .map { it.trim() }
-                .filter { it.isNotBlank() }
+            ).map { it.trim() }.filter { it.isNotBlank() }
 
             names.forEach { name ->
-
-                items.add(
-                    Belonging(
-                        UUID.randomUUID().toString(),
-                        name.replaceFirstChar {
-                            it.uppercase()
-                        },
-                        false
+                snapshot.items.add(
+                    MoveMateItem(
+                        MoveMateStore.newId(),
+                        name.replaceFirstChar { it.uppercase() },
+                        false,
+                        visibleOwnerId
                     )
                 )
             }
 
-            saveItems()
+            save()
             render()
 
             Toast.makeText(
@@ -327,40 +452,46 @@ class MainActivity : Activity() {
         packed: Boolean,
         shouldRender: Boolean = true
     ) {
-
-        val index = items.indexOfFirst {
+        val index = snapshot.items.indexOfFirst {
             it.id == id
         }
 
         if (index >= 0) {
+            val old = snapshot.items[index]
 
-            val wasPacked = items[index].packed
-
-            items[index] = items[index].copy(
+            snapshot.items[index] = old.copy(
                 packed = packed
             )
 
-            saveItems()
+            save()
 
             if (shouldRender) {
                 render()
             }
 
-            if (packed && !wasPacked) {
+            if (packed && !old.packed) {
                 celebrateIfComplete()
             }
         }
     }
 
+    private fun removeItem(id: String) {
+        snapshot.items.removeAll { it.id == id }
+        save()
+        render()
+    }
+
     private fun celebrateIfComplete() {
+        val visibleItems = snapshot.items.filter {
+            it.ownerId == visibleOwnerId
+        }
 
-        if (items.isNotEmpty() &&
-            items.all { it.packed }
+        if (visibleItems.isNotEmpty() &&
+            visibleItems.all { it.packed }
         ) {
-
             Toast.makeText(
                 this,
-                "Amazing! Everything is packed! 🎉",
+                "Amazing! This list is fully packed! 🎉",
                 Toast.LENGTH_LONG
             ).show()
 
@@ -370,7 +501,6 @@ class MainActivity : Activity() {
                 .scaleY(1.025f)
                 .setDuration(180)
                 .withEndAction {
-
                     findViewById<View>(R.id.headerCard)
                         .animate()
                         .scaleX(1f)
@@ -382,29 +512,13 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun removeItem(id: String) {
-        items.removeAll {
-            it.id == id
-        }
-
-        saveItems()
-        render()
-    }
-
     private fun render() {
-
         container.removeAllViews()
 
-        val total = items.size
-        val packed = items.count { it.packed }
+        val total = snapshot.items.size
+        val packed = snapshot.items.count { it.packed }
 
-        val percent = if (total == 0) {
-            0
-        } else {
-            packed * 100 / total
-        }
-
-        val oldProgress = progressBar.progress
+        val percent = if (total == 0) 0 else packed * 100 / total
 
         progressText.text =
             "$packed of $total packed · $percent%"
@@ -412,64 +526,69 @@ class MainActivity : Activity() {
         ObjectAnimator.ofInt(
             progressBar,
             "progress",
-            oldProgress,
+            progressBar.progress,
             percent
         ).apply {
-            duration = 550
+            duration = 500
             interpolator = DecelerateInterpolator()
             start()
         }
 
-        heading.text = when (filter) {
-            "pending" -> "PENDING ITEMS"
-            "packed" -> "PACKED ITEMS"
-            else -> "YOUR ITEMS"
+        val selectedName = snapshot.roommates.firstOrNull {
+            it.id == selectedRoommateId
+        }?.name ?: "Roommate"
+
+        heading.text = if (section == "shared") {
+            "SHARED HOUSEHOLD ITEMS"
+        } else {
+            "$selectedName's ITEMS"
         }
 
-        updateTabStyles()
+        findViewById<Button>(R.id.personalTab).apply {
+            background = if (section == "personal") {
+                getDrawable(R.drawable.bg_tab_selected)
+            } else null
+        }
 
-        val visible = items.filter {
-            when (filter) {
-                "pending" -> !it.packed
-                "packed" -> it.packed
-                else -> true
-            }
+        findViewById<Button>(R.id.sharedTab).apply {
+            background = if (section == "shared") {
+                getDrawable(R.drawable.bg_tab_selected)
+            } else null
+        }
+
+        updateFilterStyles()
+        updateRoommateProgress()
+
+        val visible = snapshot.items.filter {
+            it.ownerId == visibleOwnerId &&
+                when (filter) {
+                    "pending" -> !it.packed
+                    "packed" -> it.packed
+                    else -> true
+                }
         }
 
         if (visible.isEmpty()) {
-
             val empty = TextView(this).apply {
+                text = when {
+                    section == "shared" ->
+                        "🏠 No shared items yet. Add your household belongings."
 
-                text = when (filter) {
-                    "pending" ->
-                        "🎉  Nothing pending. Nice work!"
+                    filter == "pending" ->
+                        "🎉 Nothing pending. Nice work!"
 
-                    "packed" ->
+                    filter == "packed" ->
                         "Your packed items will appear here."
 
                     else ->
-                        "🧳  Your list is empty. Add an item or tap Speak."
+                        "🧳 Your list is empty. Add an item or tap Speak."
                 }
 
                 textSize = 14f
-
-                setTextColor(
-                    Color.parseColor("#85839A")
-                )
-
-                setPadding(
-                    dp(12),
-                    dp(25),
-                    dp(12),
-                    dp(25)
-                )
-
+                setTextColor(Color.parseColor("#85839A"))
+                setPadding(dp(12), dp(25), dp(12), dp(25))
                 gravity = Gravity.CENTER
-
-                background = rounded(
-                    "#FFFFFF",
-                    18
-                )
+                background = getDrawable(R.drawable.bg_input_card)
             }
 
             container.addView(empty)
@@ -477,22 +596,11 @@ class MainActivity : Activity() {
         }
 
         visible.forEachIndexed { index, item ->
-
             val row = LinearLayout(this).apply {
-
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-
-                setPadding(
-                    dp(12),
-                    dp(9),
-                    dp(8),
-                    dp(9)
-                )
-
-                background = getDrawable(
-                    R.drawable.bg_item_card
-                )
+                setPadding(dp(12), dp(9), dp(8), dp(9))
+                background = getDrawable(R.drawable.bg_item_card)
 
                 val params = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
@@ -501,15 +609,11 @@ class MainActivity : Activity() {
 
                 params.bottomMargin = dp(9)
                 layoutParams = params
-
                 elevation = dp(2).toFloat()
             }
 
             val check = CheckBox(this).apply {
-
                 text = item.name
-                isChecked = item.packed
-
                 textSize = 15f
                 typeface = Typeface.DEFAULT_BOLD
 
@@ -540,39 +644,25 @@ class MainActivity : Activity() {
                     1f
                 )
 
-                setOnCheckedChangeListener { _, checked ->
+                isChecked = item.packed
 
+                setOnCheckedChangeListener { _, checked ->
                     animateTap(row)
                     updateItem(item.id, checked)
                 }
             }
 
             val delete = Button(this).apply {
-
                 text = "Remove"
                 textSize = 11f
                 isAllCaps = false
-
                 minHeight = dp(36)
                 minWidth = dp(0)
-
-                setPadding(
-                    dp(10),
-                    0,
-                    dp(10),
-                    0
-                )
-
-                setTextColor(
-                    Color.parseColor("#E35F70")
-                )
-
-                background = getDrawable(
-                    R.drawable.bg_delete
-                )
+                setPadding(dp(10), 0, dp(10), 0)
+                setTextColor(Color.parseColor("#E35F70"))
+                background = getDrawable(R.drawable.bg_delete)
 
                 setOnClickListener {
-
                     animateTap(this)
 
                     row.animate()
@@ -588,7 +678,6 @@ class MainActivity : Activity() {
 
             row.addView(check)
             row.addView(delete)
-
             container.addView(row)
 
             row.alpha = 0f
@@ -597,15 +686,14 @@ class MainActivity : Activity() {
             row.animate()
                 .alpha(1f)
                 .translationY(0f)
-                .setStartDelay(index * 45L)
+                .setStartDelay(index * 40L)
                 .setDuration(300)
                 .setInterpolator(DecelerateInterpolator())
                 .start()
         }
     }
 
-    private fun updateTabStyles() {
-
+    private fun updateFilterStyles() {
         val ids = listOf(
             R.id.allTab,
             R.id.pendingTab,
@@ -619,18 +707,14 @@ class MainActivity : Activity() {
         )
 
         ids.forEachIndexed { index, id ->
-
             val button = findViewById<Button>(id)
-
             val selected = filter == values[index]
 
-            button.background = getDrawable(
-                if (selected) {
-                    R.drawable.bg_tab_selected
-                } else {
-                    android.R.color.transparent
-                }
-            )
+            button.background = if (selected) {
+                getDrawable(R.drawable.bg_tab_selected)
+            } else {
+                null
+            }
 
             button.setTextColor(
                 if (selected) {
@@ -639,89 +723,41 @@ class MainActivity : Activity() {
                     Color.parseColor("#77738C")
                 }
             )
-
-            button.animate()
-                .scaleX(if (selected) 1f else 0.98f)
-                .scaleY(if (selected) 1f else 0.98f)
-                .setDuration(120)
-                .start()
         }
     }
 
-    private fun rounded(
-        color: String,
-        radiusDp: Int
-    ): GradientDrawable {
+    private fun updateRoommateProgress() {
+        val lines = mutableListOf<String>()
 
-        return GradientDrawable().apply {
-            setColor(Color.parseColor(color))
-            cornerRadius = dp(radiusDp).toFloat()
+        snapshot.roommates.forEach { roommate ->
+            val theirItems = snapshot.items.filter {
+                it.ownerId == roommate.id
+            }
+
+            val packed = theirItems.count { it.packed }
+
+            lines.add(
+                "${roommate.name}: $packed/${theirItems.size} packed"
+            )
         }
+
+        val sharedItems = snapshot.items.filter {
+            it.ownerId == MoveMateStore.SHARED_OWNER
+        }
+
+        val sharedPacked = sharedItems.count { it.packed }
+
+        lines.add(
+            "Shared household: $sharedPacked/${sharedItems.size} packed"
+        )
+
+        roommateProgress.text =
+            "ROOMMATE PROGRESS\n\n" + lines.joinToString("\n")
     }
 
     private fun dp(value: Int): Int {
         return (
             value * resources.displayMetrics.density
         ).toInt()
-    }
-
-    private fun saveItems() {
-
-        val array = JSONArray()
-
-        items.forEach { item ->
-
-            array.put(
-                JSONObject().apply {
-                    put("id", item.id)
-                    put("name", item.name)
-                    put("packed", item.packed)
-                }
-            )
-        }
-
-        prefs.edit()
-            .putString("items", array.toString())
-            .apply()
-    }
-
-    private fun loadItems() {
-
-        items.clear()
-
-        val raw = prefs.getString(
-            "items",
-            "[]"
-        ) ?: "[]"
-
-        try {
-
-            val array = JSONArray(raw)
-
-            for (i in 0 until array.length()) {
-
-                val obj = array.getJSONObject(i)
-
-                items.add(
-                    Belonging(
-                        obj.optString(
-                            "id",
-                            UUID.randomUUID().toString()
-                        ),
-                        obj.optString(
-                            "name",
-                            "Unnamed item"
-                        ),
-                        obj.optBoolean(
-                            "packed",
-                            false
-                        )
-                    )
-                )
-            }
-
-        } catch (_: Exception) {
-            items.clear()
-        }
     }
 }
