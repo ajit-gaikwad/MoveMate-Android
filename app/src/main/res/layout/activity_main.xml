@@ -31,7 +31,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:text="A fresh start,\none box at a time."
+                android:text="Moving together,\none box at a time."
                 android:textColor="#FFFFFF"
                 android:textSize="29sp"
                 android:textStyle="bold"/>
@@ -40,7 +40,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Keep track of everything you take with you."
+                android:text="Your belongings. Your roommates. One smooth move."
                 android:textColor="#E5FFF3"
                 android:textSize="14sp"/>
 
@@ -67,7 +67,73 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="25dp"
+            android:layout_marginTop="23dp"
+            android:text="Your moving team"
+            android:textColor="#25233A"
+            android:textSize="20sp"
+            android:textStyle="bold"/>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Spinner
+                android:id="@+id/roommateSpinner"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_input_card"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"/>
+
+            <Button
+                android:id="@+id/addRoommateButton"
+                android:layout_width="wrap_content"
+                android:layout_height="50dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_button_purple"
+                android:text="+ Add"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textStyle="bold"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:background="#EAE6F8"
+            android:orientation="horizontal"
+            android:padding="5dp">
+
+            <Button
+                android:id="@+id/personalTab"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_tab_selected"
+                android:text="My Belongings"
+                android:textAllCaps="false"
+                android:textSize="12sp"/>
+
+            <Button
+                android:id="@+id/sharedTab"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:text="Shared Home"
+                android:textAllCaps="false"
+                android:textSize="12sp"/>
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="23dp"
             android:text="Add your belongings"
             android:textColor="#25233A"
             android:textSize="20sp"
@@ -106,6 +172,17 @@
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
             android:textStyle="bold"/>
+
+        <TextView
+            android:id="@+id/roommateProgress"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:background="@drawable/bg_input_card"
+            android:padding="14dp"
+            android:text="Roommate progress will appear here"
+            android:textColor="#514A70"
+            android:textSize="13sp"/>
 
         <LinearLayout
             android:layout_width="match_parent"
