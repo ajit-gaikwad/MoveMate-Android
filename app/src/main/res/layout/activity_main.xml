@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F5F7F6"
+    android:fillViewport="true">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="MoveMate"
+            android:textColor="#123D2D"
+            android:textSize="28sp"
+            android:textStyle="bold" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Your shifting companion"
+            android:textColor="#64736C"
+            android:textSize="14sp"
+            android:layout_marginTop="3dp" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="#FFFFFF"
+            android:padding="16dp"
+            android:layout_marginTop="18dp">
+            <TextView
+                android:id="@+id/progressText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="0 of 0 packed · 0%"
+                android:textColor="#123D2D"
+                android:textStyle="bold"
+                android:textSize="18sp" />
+            <ProgressBar
+                android:id="@+id/progressBar"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="10dp"
+                android:layout_marginTop="12dp"
+                android:max="100"
+                android:progress="0"
+                android:progressTint="#16865B"
+                android:progressBackgroundTint="#DCE8E1" />
+        </LinearLayout>
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="ADD BELONGINGS"
+            android:textColor="#52645B"
+            android:textStyle="bold"
+            android:textSize="12sp"
+            android:layout_marginTop="22dp" />
+        <EditText
+            android:id="@+id/itemInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="e.g. 3 shirts, laptop charger"
+            android:singleLine="true"
+            android:inputType="textCapSentences"
+            android:padding="14dp"
+            android:background="@android:drawable/edit_text"
+            android:layout_marginTop="8dp" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="10dp">
+            <Button
+                android:id="@+id/addButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Add item"
+                android:textAllCaps="false"
+                android:backgroundTint="#16865B" />
+            <Button
+                android:id="@+id/voiceButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:text="🎙 Speak"
+                android:textAllCaps="false"
+                android:backgroundTint="#245B47" />
+        </LinearLayout>
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Voice tips: “Add passport” · “Mark passport packed” · “Packed laptop”"
+            android:textColor="#64736C"
+            android:textSize="12sp"
+            android:layout_marginTop="6dp" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginTop="22dp">
+            <Button
+                android:id="@+id/allTab"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="All"
+                android:textAllCaps="false" />
+            <Button
+                android:id="@+id/pendingTab"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Pending"
+                android:textAllCaps="false" />
+            <Button
+                android:id="@+id/packedTab"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Packed"
+                android:textAllCaps="false" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/listHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="YOUR ITEMS"
+            android:textColor="#52645B"
+            android:textStyle="bold"
+            android:textSize="12sp"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="8dp" />
+        <LinearLayout
+            android:id="@+id/itemsContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Saved on this device · Works offline"
+            android:textColor="#829087"
+            android:textSize="12sp"
+            android:gravity="center"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="12dp" />
+    </LinearLayout>
+</ScrollView>
