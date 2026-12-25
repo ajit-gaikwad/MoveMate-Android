@@ -16,6 +16,8 @@ import android.graphics.Color
 import android.content.res.ColorStateList
 import android.text.InputType
 import java.util.Locale
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : Activity() {
 
@@ -48,6 +50,22 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+val root = findViewById<View>(android.R.id.content)
+
+ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+    val systemBars = insets.getInsets(
+        WindowInsetsCompat.Type.systemBars()
+    )
+
+    view.setPadding(
+        view.paddingLeft,
+        systemBars.top,
+        view.paddingRight,
+        systemBars.bottom
+    )
+
+    insets
+}
 
         input = findViewById(R.id.itemInput)
         container = findViewById(R.id.itemsContainer)
